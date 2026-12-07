@@ -1,6 +1,8 @@
-import { useEffect, type ReactNode } from "react";
-import { RefreshCw } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Check, Copy, RefreshCw } from "lucide-react";
+import { useAuth } from "@/hooks/useAuth";
 import { useNodeMeta, useNodeMetrics } from "@/hooks/useNode";
+import { useNodeProvider } from "@/hooks/useNodeProvider";
 import { useMinuteClock } from "@/hooks/useClock";
 import { useTodayTrafficStats } from "@/hooks/useTodayTrafficStats";
 import { InstanceSwitcher } from "./InstanceSwitcher";
@@ -12,6 +14,8 @@ import {
   formatBytes,
   formatUptimeDays,
 } from "@/utils/format";
+import { isPublicIp } from "@/utils/ipAddress";
+import { getNodeIpList } from "@/utils/providerInfo";
 import { resolveTrafficUsage } from "@/utils/traffic";
 import { InstancePanel } from "./InstancePanel";
 
@@ -30,8 +34,14 @@ export function InstanceDetails({
   onNodeReady?: () => (() => void) | void;
 }) {
   const now = useMinuteClock();
+  const { data: me } = useAuth();
   const meta = useNodeMeta(uuid);
   const metrics = useNodeMetrics(uuid);
+  const isLoggedIn = me?.logged_in === true;
+  const ips = meta ? getNodeIpList(meta) : [];
+  // 后端 common:getNodes 已按 SendIpAddrToGuest 规则控制访客 IP 下发：
+  // 管理员收到真实 IP，访客仅在后台允许或打码时有值；isPublicIp 会自动过滤打码/私网 IP。
+  const providerInfo = useNodeProvider(meta, true);
   const trafficQuery = useTodayTrafficStats([uuid], now, "summary");
   const todayStat = trafficQuery.data?.rows.find((row) => row.uuid === uuid);
   const isReady = Boolean(meta && metrics);
@@ -81,6 +91,29 @@ export function InstanceDetails({
           <InfoRow label="虚拟化" value={meta.virtualization || "—"} />
           <InfoRow label="显卡" value={meta.gpu_name || "—"} />
           <InfoRow label="操作系统" value={meta.os || "—"} />
+          <InfoRow
+            label="IP"
+            value={
+              ips.length > 0 ? (
+                <IpValueList ips={ips} />
+              ) : (
+                <span title={isLoggedIn ? undefined : "未开启访客 IP 显示，登录后可查看"}>
+                  —
+                </span>
+              )
+            }
+          />
+          <InfoRow
+            label="网络服务商"
+            value={
+              <span
+                className="instance-info-provider"
+                title={providerInfo.tooltip}
+              >
+                {providerInfo.text}
+              </span>
+            }
+          />
         </div>
 
         <div className="instance-info-group">
@@ -171,6 +204,52 @@ export function InstanceDetails({
         </div>
       </div>
     </InstancePanel>
+  );
+}
+
+function IpValueList({ ips }: { ips: readonly string[] }) {
+  const [copiedIp, setCopiedIp] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!copiedIp) return;
+    const timer = window.setTimeout(() => setCopiedIp(null), 1500);
+    return () => window.clearTimeout(timer);
+  }, [copiedIp]);
+
+  const handleCopy = (ip: string) => {
+    if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+      return;
+    }
+    void navigator.clipboard.writeText(ip).then(() => setCopiedIp(ip)).catch(() => {});
+  };
+
+  return (
+    <span className="instance-info-ip-list">
+      {ips.map((ip) => {
+        const canCopy = isPublicIp(ip) || !ip.includes("*");
+        const isCopied = copiedIp === ip;
+        return (
+          <span key={ip} className="instance-info-ip-row">
+            <span className="instance-info-ip-text">{ip}</span>
+            {canCopy && (
+              <button
+                type="button"
+                className={`instance-info-copy${isCopied ? " is-copied" : ""}`}
+                onClick={() => handleCopy(ip)}
+                aria-label={isCopied ? "已复制 IP" : `复制 IP ${ip}`}
+                title={isCopied ? "已复制" : "复制 IP"}
+              >
+                {isCopied ? (
+                  <Check size={12} strokeWidth={2.4} />
+                ) : (
+                  <Copy size={12} strokeWidth={2} />
+                )}
+              </button>
+            )}
+          </span>
+        );
+      })}
+    </span>
   );
 }
 

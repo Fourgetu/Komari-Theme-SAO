@@ -58,6 +58,7 @@ export const NodeInfoSchema = z
     currency: looseString.default(""),
     expired_at: z.union([z.string(), z.number()]).nullish().transform((v) => (v == null ? "" : String(v))),
     tags: looseString.default(""),
+    remark: looseString.optional(),
     public_remark: looseString.default(""),
     traffic_limit: looseNumber.default(0),
     traffic_limit_type: looseString.default(""),

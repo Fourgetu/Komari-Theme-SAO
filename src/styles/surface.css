@@ -1417,6 +1417,58 @@
   gap: 6px;
 }
 
+.instance-info-ip-list {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  max-width: 100%;
+}
+
+.instance-info-ip-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.instance-info-ip-text {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.instance-info-copy {
+  display: inline-grid;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-tertiary);
+  transition:
+    background 160ms ease,
+    color 160ms ease;
+}
+
+.instance-info-copy:hover {
+  background: var(--hover-bg);
+  color: var(--text-primary);
+}
+
+.instance-info-copy.is-copied {
+  color: var(--status-success, #16a34a);
+}
+
+.instance-info-provider {
+  display: inline-block;
+  max-width: 100%;
+}
+
 .instance-info-refresh {
   display: inline-grid;
   width: 22px;
