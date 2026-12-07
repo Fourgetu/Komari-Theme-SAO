@@ -75,6 +75,13 @@
   z-index: 1;
 }
 
+/* 集群状态卡片基础尺寸（移动端不设 flex: 1，避免 iOS WebKit 列向 flex 高度异常） */
+.mao-cluster-tilted-card {
+  width: 100%;
+  min-width: 0;
+  flex: none;
+}
+
 /* 桌面端大屏：锁定指标卡片与右侧大盘高度，杜绝翻转时拉伸变形 */
 @media (min-width: 1180px) {
   /* 仅在首页锁定左侧指标卡片尺寸，与方格矩阵模式保持绝对一致，避免污染设置页 */
@@ -88,6 +95,10 @@
     height: 96px !important;
     min-height: 96px !important;
     max-height: 96px !important;
+  }
+
+  .mao-cluster-tilted-card {
+    flex: 1;
   }
 
   .tilted-card {
@@ -132,12 +143,6 @@
 }
 
 /* 集群状态卡片光标反馈与空白区域交互 */
-.mao-cluster-tilted-card {
-  width: 100%;
-  min-width: 0;
-  flex: 1;
-}
-
 /* 动时锁定手型：翻转动画中统一保持 pointer 手型，彻底杜绝多层卡片与缝隙扫过鼠标时指针狂闪 */
 .tilted-card.is-animating,
 .tilted-card.is-animating * {

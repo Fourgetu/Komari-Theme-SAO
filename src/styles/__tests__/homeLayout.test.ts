@@ -87,4 +87,19 @@ describe("home responsive layout contracts", () => {
     expect(routerSource).not.toMatch(/const Home\s*=\s*lazy/);
     expect(routerSource).toContain("element: <Home />");
   });
+
+  it("avoids iOS WebKit flex-column + grid percentage-height overlap in the mobile hero overview", () => {
+    const heroMainBase = homeCss.match(/\.mao-hero-main\s*\{[^}]*\}/)?.[0] ?? "";
+    expect(heroMainBase).not.toContain("height: 100%");
+
+    const statGridBase = homeCss.match(/\.mao-stat-grid\s*\{[^}]*\}/)?.[0] ?? "";
+    expect(statGridBase).toContain("flex: none");
+    expect(statGridBase).not.toMatch(/flex:\s*1\b/);
+
+    const statCardBase = homeCss.match(/\n\.mao-stat-card\s*\{[^}]*\}/)?.[0] ?? "";
+    expect(statCardBase).not.toContain("height: 100%");
+
+    const clusterPaneBase = homeCss.match(/\n\.mao-cluster-pane\s*\{[^}]*\}/)?.[0] ?? "";
+    expect(clusterPaneBase).not.toContain("height: 100%");
+  });
 });

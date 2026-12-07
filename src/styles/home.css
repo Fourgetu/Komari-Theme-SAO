@@ -215,21 +215,24 @@
   box-shadow: 0 8px 32px -8px rgba(0, 0, 0, 0.6);
 }
 
-@media (min-width: 1180px) {
-  .mao-dashboard-hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr);
-    gap: 22px;
-  }
-}
-
 .mao-hero-main {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   min-width: 0;
   width: 100%;
-  height: 100%;
+}
+
+@media (min-width: 1180px) {
+  .mao-dashboard-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.48fr) minmax(0, 1fr);
+    gap: 22px;
+  }
+
+  .mao-hero-main {
+    height: 100%;
+  }
 }
 
 .mao-hero-header {
@@ -508,9 +511,9 @@
 .mao-stat-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-template-rows: auto;
   gap: 12px;
-  flex: 1;
+  flex: none;
   width: 100%;
 }
 
@@ -548,66 +551,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     grid-template-rows: auto !important;
     gap: 8px;
-  }
-
-  .mao-stat-card {
-    padding: 11px 12px;
-    min-height: 88px;
-  }
-
-  .mao-stat-body {
-    gap: 6px;
-    margin-top: 3px;
-  }
-
-  .mao-stat-value {
-    font-size: 16px;
-    white-space: nowrap;
-  }
-
-  .mao-stat-visual {
-    width: 38px;
-    height: 38px;
-  }
-
-  .mao-stat-card[data-metric="uptime"] .mao-stat-visual,
-  .mao-stat-card[data-metric="nodes"] .mao-stat-visual,
-  .mao-stat-card[data-metric="traffic"] .mao-stat-visual,
-  .mao-stat-card[data-metric="bandwidth"] .mao-stat-visual {
-    width: 48px;
-    height: 32px;
-  }
-
-  .mao-stat-card[data-metric="yesterdayBest"] .mao-stat-visual {
-    width: 48px;
-    height: 32px;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-  }
-
-  .mao-word-rank {
-    font-size: 19px;
-  }
-
-  .mao-word-rank[data-chars="1"] {
-    font-size: 28px;
-    letter-spacing: -0.02em;
-  }
-
-  .mao-word-rank[data-chars="2"] {
-    font-size: 23px;
-    letter-spacing: -0.03em;
-  }
-
-  .mao-word-rank[data-chars="3"] {
-    font-size: 18.5px;
-    letter-spacing: -0.04em;
-  }
-
-  .mao-stat-caption {
-    font-size: 10px;
-    letter-spacing: -0.2px;
   }
 }
 
@@ -756,7 +699,6 @@
   -webkit-backdrop-filter: blur(20px) saturate(160%);
   padding: 13px 15px;
   min-height: 96px;
-  height: 100%;
   box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.04);
   transition: all 180ms ease;
 }
@@ -2255,6 +2197,69 @@
   }
 }
 
+/* 移动端指标卡片紧凑排布（置于所有基础卡片与微图规则之后，避免被后置同名规则覆盖） */
+@media (max-width: 768px) {
+  .mao-stat-card {
+    padding: 11px 12px;
+    min-height: 88px;
+  }
+
+  .mao-stat-body {
+    gap: 6px;
+    margin-top: 3px;
+  }
+
+  .mao-stat-value {
+    font-size: 16px;
+    white-space: nowrap;
+  }
+
+  .mao-stat-visual {
+    width: 38px;
+    height: 38px;
+  }
+
+  .mao-stat-card[data-metric="uptime"] .mao-stat-visual,
+  .mao-stat-card[data-metric="nodes"] .mao-stat-visual,
+  .mao-stat-card[data-metric="traffic"] .mao-stat-visual,
+  .mao-stat-card[data-metric="bandwidth"] .mao-stat-visual {
+    width: 48px;
+    height: 32px;
+  }
+
+  .mao-stat-card[data-metric="yesterdayBest"] .mao-stat-visual {
+    width: 48px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  .mao-word-rank {
+    font-size: 19px;
+  }
+
+  .mao-word-rank[data-chars="1"] {
+    font-size: 28px;
+    letter-spacing: -0.02em;
+  }
+
+  .mao-word-rank[data-chars="2"] {
+    font-size: 23px;
+    letter-spacing: -0.03em;
+  }
+
+  .mao-word-rank[data-chars="3"] {
+    font-size: 18.5px;
+    letter-spacing: -0.04em;
+  }
+
+  .mao-stat-caption {
+    font-size: 10px;
+    letter-spacing: -0.2px;
+  }
+}
+
 /* 右侧进度与健康状态侧栏 */
 .mao-hero-side {
   display: flex;
@@ -2770,12 +2775,12 @@
 .mao-matrix-section {
   position: relative;
   gap: 12px;
-  height: 100%;
   justify-content: space-between;
 }
 
 @media (min-width: 1180px) {
   .mao-matrix-section {
+    height: 100%;
     min-height: 236px;
   }
 }
@@ -3902,13 +3907,13 @@
 
 .mao-cluster-pane {
   width: 100%;
-  height: 100%;
   display: flex;
   flex-direction: column;
 }
 
 @media (min-width: 1180px) {
   .mao-cluster-pane {
+    height: 100%;
     min-height: 236px;
   }
 }
