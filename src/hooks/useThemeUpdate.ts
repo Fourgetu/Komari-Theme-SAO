@@ -37,7 +37,8 @@ function getNextMockVersion(version: string): string {
   return `v${major}.${minor}.${patch}`;
 }
 
-export function useThemeUpdate(repo = "WAOR/Komari-Theme-SAO") {
+export function useThemeUpdate(repo = "Fourgetu/Komari-Theme-SAO") {
+  const storageKey = `${STORAGE_KEY}:${repo}`;
   const currentVersion = `v${pkg.version || "1.0.0"}`;
   const mockNextVersion = getNextMockVersion(currentVersion);
 
@@ -59,7 +60,7 @@ export function useThemeUpdate(repo = "WAOR/Komari-Theme-SAO") {
     // 从 LocalStorage 读取缓存
     if (typeof localStorage !== "undefined") {
       try {
-        const cached = localStorage.getItem(STORAGE_KEY);
+        const cached = localStorage.getItem(storageKey);
         if (cached) {
           const parsed = JSON.parse(cached);
           if (Date.now() - parsed.timestamp < CHECK_INTERVAL_MS) {
@@ -137,7 +138,7 @@ export function useThemeUpdate(repo = "WAOR/Komari-Theme-SAO") {
 
         try {
           localStorage.setItem(
-            STORAGE_KEY,
+            storageKey,
             JSON.stringify({
               timestamp: Date.now(),
               latestVersion: cleanLatest,
@@ -155,7 +156,7 @@ export function useThemeUpdate(repo = "WAOR/Komari-Theme-SAO") {
     return () => {
       ignore = true;
     };
-  }, [repo, currentVersion, isMockPreview]);
+  }, [repo, storageKey, currentVersion, isMockPreview]);
 
   // 提供交互切换（方便用户点击呼吸点随时在“正常绿点”与“橘黄滚动新版本”之间对比）
   const toggleMockUpdate = () => {

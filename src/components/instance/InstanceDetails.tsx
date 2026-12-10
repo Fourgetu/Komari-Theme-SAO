@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Check, Copy, RefreshCw } from "lucide-react";
+import { BarChart3, Check, Copy, ExternalLink, RefreshCw } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useNodeMeta, useNodeMetrics } from "@/hooks/useNode";
 import { useNodeProvider } from "@/hooks/useNodeProvider";
@@ -10,6 +10,10 @@ import {
   formatTodayPeakValue,
   formatTodayTrafficValue,
 } from "./instanceTodayTrafficFormat";
+import {
+  getCpuBenchmarkRating,
+  getPassMarkCpuLookupUrl,
+} from "@/utils/cpuBenchmark";
 import {
   formatBytes,
   formatUptimeDays,
@@ -70,6 +74,11 @@ export function InstanceDetails({
     metrics.updatedAt > 0 ? TIME_FORMATTER.format(metrics.updatedAt) : "—";
   const trimmedName = meta.name?.trim();
   const panelTitle = trimmedName ? `${trimmedName} 信息` : "实例信息";
+  const cpuRating = getCpuBenchmarkRating(meta.cpu_name || "");
+  const cpuBenchmarkUrl = getPassMarkCpuLookupUrl(meta.cpu_name || "");
+  const cpuRatingTooltip = `参考公开天梯与型号代际的本地近似分级${
+    meta.cpu_cores > 0 ? `，不代表当前 ${meta.cpu_cores} vCPU 的实测性能` : ""
+  }。${cpuRating.description}`;
 
   return (
     <InstancePanel
@@ -83,10 +92,39 @@ export function InstanceDetails({
         <div className="instance-info-group">
           <div className="instance-info-group-title">系统</div>
           <InfoRow label="状态" value={isOnline ? "在线" : "离线"} />
-          <InfoRow
-            label="CPU"
-            value={`${meta.cpu_name || "—"}${meta.cpu_cores > 0 ? ` (x${meta.cpu_cores})` : ""}`}
-          />
+          <div className="instance-info-item is-stack instance-cpu-item">
+            <div className="instance-cpu-head">
+              <span className="instance-info-label">CPU</span>
+              <a
+                href={cpuBenchmarkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="instance-cpu-mark-link"
+                title="在 PassMark 查看该 CPU 的公开 CPU Mark 跑分与排行"
+              >
+                <BarChart3 size={12} strokeWidth={2} />
+                <span>CPU Mark 排行</span>
+                <ExternalLink size={10} strokeWidth={2} />
+              </a>
+            </div>
+            <div className="instance-info-value">
+              {`${meta.cpu_name || "—"}${meta.cpu_cores > 0 ? ` (${meta.cpu_cores} vCPU)` : ""}`}
+            </div>
+            <div
+              className="instance-cpu-rating"
+              data-tier={cpuRating.tier}
+              title={cpuRatingTooltip}
+            >
+              <span className="instance-cpu-tier">{cpuRating.tier}</span>
+              <div className="instance-cpu-rating-track" aria-hidden>
+                <span
+                  className="instance-cpu-rating-fill"
+                  style={{ width: `${cpuRating.percent}%` }}
+                />
+              </div>
+              <span className="instance-cpu-rating-label">{cpuRating.label}</span>
+            </div>
+          </div>
           <InfoRow label="架构" value={meta.arch || "—"} />
           <InfoRow label="虚拟化" value={meta.virtualization || "—"} />
           <InfoRow label="显卡" value={meta.gpu_name || "—"} />

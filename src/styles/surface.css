@@ -1469,6 +1469,137 @@
   max-width: 100%;
 }
 
+.instance-cpu-item .instance-info-label {
+  margin-bottom: 0;
+}
+
+.instance-cpu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.instance-cpu-mark-link {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 550;
+  line-height: 1.3;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.instance-cpu-mark-link:hover {
+  background: var(--hover-bg);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.instance-cpu-rating {
+  --cpu-tier-color: var(--text-tertiary);
+  --cpu-tier-bar: var(--text-tertiary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.instance-cpu-rating[data-tier="S"] {
+  --cpu-tier-color: #ca8a04;
+  --cpu-tier-bar: #eab308;
+}
+
+:root[data-appearance="dark"] .instance-cpu-rating[data-tier="S"] {
+  --cpu-tier-color: #facc15;
+  --cpu-tier-bar: #eab308;
+}
+
+.instance-cpu-rating[data-tier="A"] {
+  --cpu-tier-color: #2563eb;
+  --cpu-tier-bar: #3b82f6;
+}
+
+:root[data-appearance="dark"] .instance-cpu-rating[data-tier="A"] {
+  --cpu-tier-color: #60a5fa;
+  --cpu-tier-bar: #3b82f6;
+}
+
+.instance-cpu-rating[data-tier="B"] {
+  --cpu-tier-color: #16a34a;
+  --cpu-tier-bar: #22c55e;
+}
+
+:root[data-appearance="dark"] .instance-cpu-rating[data-tier="B"] {
+  --cpu-tier-color: #4ade80;
+  --cpu-tier-bar: #22c55e;
+}
+
+.instance-cpu-rating[data-tier="C"] {
+  --cpu-tier-color: #ea580c;
+  --cpu-tier-bar: #f97316;
+}
+
+:root[data-appearance="dark"] .instance-cpu-rating[data-tier="C"] {
+  --cpu-tier-color: #fb923c;
+  --cpu-tier-bar: #f97316;
+}
+
+.instance-cpu-rating[data-tier="D"] {
+  --cpu-tier-color: #dc2626;
+  --cpu-tier-bar: #f87171;
+}
+
+:root[data-appearance="dark"] .instance-cpu-rating[data-tier="D"] {
+  --cpu-tier-color: #f87171;
+  --cpu-tier-bar: #f87171;
+}
+
+.instance-cpu-tier {
+  flex: 0 0 auto;
+  min-width: 14px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--cpu-tier-color);
+}
+
+.instance-cpu-rating-track {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-tertiary) 18%, transparent);
+}
+
+.instance-cpu-rating-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--cpu-tier-bar);
+  transition: width 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.instance-cpu-rating-label {
+  flex: 0 0 auto;
+  color: var(--text-tertiary);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
 .instance-info-refresh {
   display: inline-grid;
   width: 22px;
