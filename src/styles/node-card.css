@@ -3,6 +3,7 @@
 .compact-node-card,
 .mini-node-card {
   position: relative;
+  width: 100%;
   background: #ffffff;
   border: 1px solid rgba(0, 0, 0, 0.06);
   border-radius: 14px;
@@ -25,6 +26,8 @@
 }
 
 .server-card {
+  display: flex;
+  flex-direction: column;
   contain-intrinsic-size: auto 438px;
 }
 
@@ -78,6 +81,7 @@
 
 .server-card-content {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   padding: 18px 18px 15px;
   gap: 14px;
@@ -206,6 +210,7 @@
 
 .server-card-stack {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 0;
 }
@@ -604,6 +609,7 @@
 }
 
 .server-card-footer {
+  margin-top: auto;
   padding-top: 12px;
   border-top: 1px solid var(--hairline);
   display: flex;
@@ -763,6 +769,9 @@
 .compact-node-card.is-layered .server-card-layered-top,
 .mini-node-card.is-layered .server-card-layered-top {
   position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
   background: rgba(255, 255, 255, 0.48);
   border: 1px solid rgba(255, 255, 255, 0.75);
   border-radius: 13px;
@@ -910,6 +919,7 @@
 
 .compact-node-card.is-layered .layered-multi-ping,
 .server-card.is-layered .layered-multi-ping {
+  margin-top: 0;
   border-top: none;
   padding: 4px 6px;
   background: transparent;
@@ -940,6 +950,7 @@
 }
 
 .mini-node-card.is-layered .mini-node-health {
+  margin-top: 0;
   border-top: none;
   padding-top: 0;
   gap: 6px;

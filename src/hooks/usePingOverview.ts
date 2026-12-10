@@ -315,17 +315,40 @@ function assignedEmptyPing(
   };
 }
 
+function unassignedEmptyPing(
+  client: string,
+  loadState: PingOverviewTaskLoadState = "ready",
+): PingOverviewItem {
+  return {
+    client,
+    isAssigned: false,
+    loadState,
+    lastValue: null,
+    samples: [],
+    max: 1,
+    loss: null,
+  };
+}
+
 function assignedEmptyLine(
   client: string,
   taskId: number,
   taskName = `任务 #${taskId}`,
   loadState: PingOverviewTaskLoadState = "pending",
+  isAssigned = true,
 ): HomepagePingLine {
   return {
     taskId,
     taskName,
-    ...assignedEmptyPing(client, loadState),
+    ...(isAssigned
+      ? assignedEmptyPing(client, loadState)
+      : unassignedEmptyPing(client, loadState)),
   };
+}
+
+function hasPingSampleData(item: PingOverviewItem | undefined): boolean {
+  if (!item) return false;
+  return item.samples.length > 0 || item.lastValue != null || item.loss != null;
 }
 
 function mergePingOverviewStats(
@@ -412,6 +435,30 @@ export async function buildPingOverviewMap(
 
   const itemsByTask = new Map<number, Map<string, PingOverviewItem>>();
   const taskNames = new Map<number, string>();
+  const taskClientsByTaskId = new Map<number, Set<string>>();
+  const recordTaskClients = (tasks: readonly PingTask[] | null | undefined) => {
+    let changed = false;
+    if (!tasks) return changed;
+    for (const task of tasks) {
+      if (!Array.isArray(task.clients) || task.clients.length === 0) continue;
+      const nextClients = new Set(
+        task.clients
+          .map((client) => (typeof client === "string" ? client.trim() : ""))
+          .filter(Boolean),
+      );
+      if (nextClients.size === 0) continue;
+      const existing = taskClientsByTaskId.get(task.id);
+      if (
+        !existing ||
+        existing.size !== nextClients.size ||
+        [...nextClients].some((client) => !existing.has(client))
+      ) {
+        taskClientsByTaskId.set(task.id, nextClients);
+        changed = true;
+      }
+    }
+    return changed;
+  };
   const cachedTasks = getCachedPublicPingTasks();
   if (cachedTasks) {
     for (const task of cachedTasks) {
@@ -419,6 +466,7 @@ export async function buildPingOverviewMap(
         taskNames.set(task.id, task.name);
       }
     }
+    recordTaskClients(cachedTasks);
   }
   const successfulTaskIds = new Set<number>();
   const failedTaskIds = new Set<number>();
@@ -472,15 +520,32 @@ export async function buildPingOverviewMap(
       ) {
         taskNames.set(taskId, previousLine.taskName);
       }
+      const boundClients = taskClientsByTaskId.get(taskId);
+      const explicitlyExcluded =
+        Boolean(boundClients && boundClients.size > 0 && !boundClients.has(uuid)) &&
+        !hasPingSampleData(previousLine);
       const taskState = taskStates.get(taskId) ?? "pending";
-      const displayState = taskState === "pending" && previousLine
-        ? (previousLine.loadState ?? "ready")
-        : taskState;
+      const displayState = explicitlyExcluded
+        ? "ready"
+        : taskState === "pending" && previousLine
+          ? (previousLine.loadState ?? "ready")
+          : taskState;
       const initialTaskName =
         taskNames.get(taskId) ?? previousLine?.taskName ?? `任务 #${taskId}`;
       return previousLine
-        ? { ...previousLine, taskName: initialTaskName, loadState: displayState }
-        : assignedEmptyLine(uuid, taskId, initialTaskName, displayState);
+        ? {
+            ...previousLine,
+            taskName: initialTaskName,
+            isAssigned: explicitlyExcluded ? false : previousLine.isAssigned,
+            loadState: displayState,
+          }
+        : assignedEmptyLine(
+            uuid,
+            taskId,
+            initialTaskName,
+            displayState,
+            !explicitlyExcluded,
+          );
     });
     multiLines.set(uuid, lines);
     changedUuids.add(uuid);
@@ -515,14 +580,31 @@ export async function buildPingOverviewMap(
     const displayState = taskState === "pending" ? (current.loadState ?? "ready") : taskState;
     const currentName = !isFallbackTaskName(current.taskName) ? current.taskName : undefined;
     const resolvedName = taskNames.get(taskId) ?? currentName ?? `任务 #${taskId}`;
+    const boundClients = taskClientsByTaskId.get(taskId);
+    const loadedItem = itemsByTask.get(taskId)?.get(uuid);
+    const isExplicitlyBound = Boolean(boundClients?.has(uuid));
+    const isExplicitlyExcluded =
+      Boolean(boundClients && boundClients.size > 0 && !boundClients.has(uuid)) &&
+      !loadedItem &&
+      !hasPingSampleData(current);
     const next = successfulTaskIds.has(taskId)
       ? {
           taskId,
           taskName: resolvedName,
-          ...(itemsByTask.get(taskId)?.get(uuid) ?? assignedEmptyPing(uuid, "ready")),
+          ...(loadedItem ??
+            (isExplicitlyBound
+              ? assignedEmptyPing(uuid, "ready")
+              : unassignedEmptyPing(uuid, "ready"))),
           loadState: "ready" as const,
         }
-      : { ...current, taskName: resolvedName, loadState: displayState };
+      : isExplicitlyExcluded
+        ? {
+            ...current,
+            taskName: resolvedName,
+            isAssigned: false,
+            loadState: "ready" as const,
+          }
+        : { ...current, taskName: resolvedName, loadState: displayState };
     if (equalPingLine(current, next)) return;
     const nextLines = [...lines];
     nextLines[index] = next;
@@ -582,6 +664,7 @@ export async function buildPingOverviewMap(
     if (candidateName && !isFallbackTaskName(candidateName)) {
       taskNames.set(taskId, candidateName);
     }
+    recordTaskClients(tasks);
     itemsByTask.set(
       taskId,
       buildPingOverviewItems(taskId, records, effectiveStats, intervalSeconds),
@@ -631,16 +714,16 @@ export async function buildPingOverviewMap(
         signal,
       )
         .then((tasks) => {
-          let hasNewName = false;
+          let hasTaskUpdate = recordTaskClients(tasks);
           for (const task of tasks) {
             if (task.name && !isFallbackTaskName(task.name)) {
               if (taskNames.get(task.id) !== task.name) {
                 taskNames.set(task.id, task.name);
-                hasNewName = true;
+                hasTaskUpdate = true;
               }
             }
           }
-          if (hasNewName) {
+          if (hasTaskUpdate) {
             for (const taskId of selectedTaskIds) {
               updateTaskOutputs(taskId);
             }
@@ -708,7 +791,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function parseCachedPingItem(value: unknown): PingOverviewItem | null {
   if (!isRecord(value)) return null;
   if (typeof value.client !== "string" || value.client.length === 0) return null;
-  if (value.isAssigned !== true) return null;
+  if (typeof value.isAssigned !== "boolean") return null;
   if (!Array.isArray(value.samples)) return null;
   const samples = value.samples.map((sample) => {
     if (!isRecord(sample)) return null;
@@ -749,7 +832,7 @@ function parseCachedPingItem(value: unknown): PingOverviewItem | null {
 
   return {
     client: value.client,
-    isAssigned: true,
+    isAssigned: value.isAssigned,
     loadState: "ready",
     lastValue,
     ...(typeof value.metricIntervalMs === "number" &&

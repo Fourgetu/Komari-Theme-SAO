@@ -487,6 +487,7 @@
    合成/绘制开销,拖累滚动。静态圆点能传达同样的信号。 */
 
 .compact-node-bottom {
+  margin-top: auto;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: end;

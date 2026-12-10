@@ -102,4 +102,9 @@ describe("home responsive layout contracts", () => {
     const clusterPaneBase = homeCss.match(/\n\.mao-cluster-pane\s*\{[^}]*\}/)?.[0] ?? "";
     expect(clusterPaneBase).not.toContain("height: 100%");
   });
+
+  it("enforces uniform card heights across grid rows", () => {
+    expect(nodeGridSource).toContain("auto-rows-fr");
+    expect(nodeGridSource).toContain('className="min-w-0 flex"');
+  });
 });

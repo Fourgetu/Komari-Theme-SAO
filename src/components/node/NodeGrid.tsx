@@ -1425,7 +1425,7 @@ export function NodeGrid() {
       mode === "list"
         ? null
         : orderedUuids.map((uuid) => (
-          <div key={uuid} className="min-w-0">
+          <div key={uuid} className="min-w-0 flex">
             {mode === "mini" ? (
               <MiniNodeCard
                 uuid={uuid}
@@ -1455,7 +1455,9 @@ export function NodeGrid() {
   const isMini = mode === "mini";
   const isList = mode === "list";
   const { className: gridClassName, minColumnWidth } = GRID_LAYOUT[mode];
-  const gridWrapClassName = isMini ? `${gridClassName} node-grid-mini` : gridClassName;
+  const gridWrapClassName = isList
+    ? gridClassName
+    : `${gridClassName} auto-rows-fr${isMini ? " node-grid-mini" : ""}`;
   const gridStyle = isList
     ? undefined
     : isMini
@@ -1470,7 +1472,7 @@ export function NodeGrid() {
   const borrowControlsGrid = isMini || isList;
   const controlsWrapClassName = borrowControlsGrid
     ? "grid gap-3 home-controls-bar mb-4"
-    : `${gridWrapClassName} home-controls-bar mb-4`;
+    : `${gridClassName} home-controls-bar mb-4`;
   const controlsStyle = borrowControlsGrid
     ? {
       gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${GRID_LAYOUT.compact.minColumnWidth}px), 1fr))`,

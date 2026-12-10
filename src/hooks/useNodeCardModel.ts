@@ -47,6 +47,24 @@ export function shouldRenderHomepagePingBars(
   return hasRealHomepagePingBinding || pingIsAssigned;
 }
 
+/**
+ * 多线路卡片仅展示当前节点实际开启/有数据的检查项，隐藏未绑定且无样本的线路。
+ */
+export function shouldDisplayMultiPingLine(
+  line: Pick<HomepagePingLine, "client" | "isAssigned" | "loadState" | "samples" | "lastValue" | "loss">,
+  taskClients?: readonly string[],
+): boolean {
+  const hasData =
+    line.samples.length > 0 || line.lastValue != null || line.loss != null;
+  if (hasData) return true;
+  if (line.isAssigned === false) return false;
+  if (taskClients && taskClients.length > 0) {
+    return taskClients.includes(line.client);
+  }
+  if (line.loadState === "ready") return false;
+  return true;
+}
+
 export function useNodeCardModel(
   uuid: string,
   {
@@ -75,8 +93,16 @@ export function useNodeCardModel(
   const realPingLines = useNodePingOverviewLines(uuid, multiPingConfigured);
   const primaryMultiPingLine = useMemo(() => {
     if (!multiPingConfigured || multiPingActive) return undefined;
-    const primaryTaskId = homepageMultiPingTaskIds[0];
-    return realPingLines.find((line) => line.taskId === primaryTaskId);
+    const cachedTasks = getCachedPublicPingTasks();
+    for (const taskId of homepageMultiPingTaskIds) {
+      const candidate = realPingLines.find((line) => line.taskId === taskId);
+      if (!candidate) continue;
+      const cachedTask = cachedTasks?.find((t) => t.id === taskId);
+      if (shouldDisplayMultiPingLine(candidate, cachedTask?.clients)) {
+        return candidate;
+      }
+    }
+    return undefined;
   }, [homepageMultiPingTaskIds, multiPingActive, multiPingConfigured, realPingLines]);
 
   const realPing = primaryMultiPingLine ?? singlePingOverview;
@@ -112,14 +138,14 @@ export function useNodeCardModel(
   // 与 usePingBuckets 同理:窗口按分钟前移,不依赖数据刷新才滑动。
   const bucketNow = useMinuteClock(multiPingActive);
   const homepagePingLines = useMemo<HomepagePingDisplayLine[]>(() => {
-    if (
-      !multiPingActive
-    ) {
+    if (!multiPingActive) {
       return [];
     }
-    return homepageMultiPingTaskIds.map((taskId) => {
+    const cachedTasks = getCachedPublicPingTasks();
+    const visibleLines: HomepagePingDisplayLine[] = [];
+    for (const taskId of homepageMultiPingTaskIds) {
       const loaded = realPingLines.find((line) => line.taskId === taskId);
-      const cachedTask = getCachedPublicPingTasks()?.find((t) => t.id === taskId);
+      const cachedTask = cachedTasks?.find((t) => t.id === taskId);
       const cachedName =
         cachedTask?.name && !isFallbackTaskName(cachedTask.name)
           ? cachedTask.name
@@ -143,11 +169,15 @@ export function useNodeCardModel(
             max: 1,
             loss: null,
           };
-      return {
+      if (!shouldDisplayMultiPingLine(line, cachedTask?.clients)) {
+        continue;
+      }
+      visibleLines.push({
         ...line,
         buckets: buildPingBuckets(line, pingBucketCount, bucketNow),
-      };
-    });
+      });
+    }
+    return visibleLines;
   }, [
     bucketNow,
     homepageMultiPingTaskIds,
@@ -231,6 +261,7 @@ export function useNodeCardModel(
         ping,
         pingBuckets,
         homepagePingLines,
+        multiPingActive,
       };
     }
 
@@ -266,6 +297,7 @@ export function useNodeCardModel(
       ping,
       pingBuckets,
       homepagePingLines,
+      multiPingActive,
       traffic,
       ...metaModel,
       ...pingModel,
@@ -278,6 +310,7 @@ export function useNodeCardModel(
     };
   }, [
     homepagePingLines,
+    multiPingActive,
     meta,
     metrics,
     metaModel,

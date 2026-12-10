@@ -89,6 +89,7 @@ export const NodeCard = memo(function NodeCard({
     ping,
     pingBuckets,
     homepagePingLines,
+    multiPingActive,
     footerTags,
     subtitle,
     expire,
@@ -176,25 +177,27 @@ export const NodeCard = memo(function NodeCard({
           </div>
         </div>
 
-        <div className="server-card-layered-bottom">
-          {homepagePingLines.length >= HOMEPAGE_MULTI_PING_MIN_COUNT ? (
-            <MultiPingStatus
-              lines={homepagePingLines}
-              density="large"
-              className="card-metric-section layered-multi-ping"
-            />
-          ) : (
-            <NodeHealthSection
-              ping={ping}
-              pingBuckets={pingBuckets}
-              redrawKey={redrawKey}
-              hasRealHomepagePingBinding={hasRealHomepagePingBinding}
-              shouldRenderPingBars={shouldRenderPingBars}
-              pingLoading={pingLoading}
-              pingError={pingError}
-            />
-          )}
-        </div>
+        {(!multiPingActive || homepagePingLines.length >= HOMEPAGE_MULTI_PING_MIN_COUNT) && (
+          <div className="server-card-layered-bottom">
+            {multiPingActive ? (
+              <MultiPingStatus
+                lines={homepagePingLines}
+                density="large"
+                className="card-metric-section layered-multi-ping"
+              />
+            ) : (
+              <NodeHealthSection
+                ping={ping}
+                pingBuckets={pingBuckets}
+                redrawKey={redrawKey}
+                hasRealHomepagePingBinding={hasRealHomepagePingBinding}
+                shouldRenderPingBars={shouldRenderPingBars}
+                pingLoading={pingLoading}
+                pingError={pingError}
+              />
+            )}
+          </div>
+        )}
       </article>
     );
   }
@@ -253,12 +256,14 @@ export const NodeCard = memo(function NodeCard({
             </div>
           )}
 
-          {homepagePingLines.length >= HOMEPAGE_MULTI_PING_MIN_COUNT ? (
-            <MultiPingStatus
-              lines={homepagePingLines}
-              density="large"
-              className="card-metric-section"
-            />
+          {multiPingActive ? (
+            homepagePingLines.length >= HOMEPAGE_MULTI_PING_MIN_COUNT ? (
+              <MultiPingStatus
+                lines={homepagePingLines}
+                density="large"
+                className="card-metric-section"
+              />
+            ) : null
           ) : (
             <NodeHealthSection
               ping={ping}

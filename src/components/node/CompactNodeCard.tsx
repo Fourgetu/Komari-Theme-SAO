@@ -728,6 +728,7 @@ export const CompactNodeCard = memo(function CompactNodeCard({
     ping,
     pingBuckets,
     homepagePingLines,
+    multiPingActive,
     compactFooterTags: footerTags,
     subtitle,
     compactRenewalPrice,
@@ -787,25 +788,27 @@ export const CompactNodeCard = memo(function CompactNodeCard({
           />
         </div>
 
-        <div className="server-card-layered-bottom">
-          {homepagePingLines.length >= HOMEPAGE_MULTI_PING_MIN_COUNT ? (
-            <MultiPingStatus
-              lines={homepagePingLines}
-              density="compact"
-              className="compact-node-bottom layered-multi-ping"
-            />
-          ) : (
-            <CompactNodeHealth
-              ping={ping}
-              pingBuckets={pingBuckets}
-              latencyColor={latencyColor}
-              lossColor={lossColor}
-              hasRealHomepagePingBinding={hasRealHomepagePingBinding}
-              pingLoading={pingLoading}
-              pingError={pingError}
-            />
-          )}
-        </div>
+        {(!multiPingActive || homepagePingLines.length >= HOMEPAGE_MULTI_PING_MIN_COUNT) && (
+          <div className="server-card-layered-bottom">
+            {multiPingActive ? (
+              <MultiPingStatus
+                lines={homepagePingLines}
+                density="compact"
+                className="compact-node-bottom layered-multi-ping"
+              />
+            ) : (
+              <CompactNodeHealth
+                ping={ping}
+                pingBuckets={pingBuckets}
+                latencyColor={latencyColor}
+                lossColor={lossColor}
+                hasRealHomepagePingBinding={hasRealHomepagePingBinding}
+                pingLoading={pingLoading}
+                pingError={pingError}
+              />
+            )}
+          </div>
+        )}
       </article>
     );
   }
@@ -840,12 +843,14 @@ export const CompactNodeCard = memo(function CompactNodeCard({
         uptimeLabel={uptimeLabel}
         trafficHeatSpectrum={trafficHeatSpectrum}
       />
-      {homepagePingLines.length >= HOMEPAGE_MULTI_PING_MIN_COUNT ? (
-        <MultiPingStatus
-          lines={homepagePingLines}
-          density="compact"
-          className="compact-node-bottom"
-        />
+      {multiPingActive ? (
+        homepagePingLines.length >= HOMEPAGE_MULTI_PING_MIN_COUNT ? (
+          <MultiPingStatus
+            lines={homepagePingLines}
+            density="compact"
+            className="compact-node-bottom"
+          />
+        ) : null
       ) : (
         <CompactNodeHealth
           ping={ping}
