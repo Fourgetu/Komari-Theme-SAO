@@ -31,6 +31,7 @@ import { supportsFineHover } from "@/utils/mediaQuery";
 import { formatHealthBucketTooltip } from "./pingBucketText";
 import { resolveTouchBucketIndex, TOUCH_BUCKET_HOLD_MS } from "./touchBucketPick";
 import { MultiPingStatus } from "./MultiPingStatus";
+import { NodeOfflineOverlay } from "./NodeOfflineOverlay";
 import {
   formatCompactBillingCycle,
   formatCompactExpire,
@@ -851,6 +852,12 @@ export const CompactNodeCard = memo(function CompactNodeCard({
             )}
           </div>
         )}
+        {isOffline && (
+          <NodeOfflineOverlay
+            updatedAt={node.updatedAt}
+            metaUpdatedAt={node.updated_at}
+          />
+        )}
       </article>
     );
   }
@@ -902,6 +909,12 @@ export const CompactNodeCard = memo(function CompactNodeCard({
           hasRealHomepagePingBinding={hasRealHomepagePingBinding}
           pingLoading={pingLoading}
           pingError={pingError}
+        />
+      )}
+      {isOffline && (
+        <NodeOfflineOverlay
+          updatedAt={node.updatedAt}
+          metaUpdatedAt={node.updated_at}
         />
       )}
     </article>

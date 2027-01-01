@@ -43,6 +43,7 @@ import {
 import { IpStackBadges } from "./IpStackBadges";
 import { HealthBucketTooltip } from "./HealthBucketTooltip";
 import { MultiPingStatus } from "./MultiPingStatus";
+import { NodeOfflineOverlay } from "./NodeOfflineOverlay";
 import { formatHealthBucketTooltip } from "./pingBucketText";
 import { clsx } from "clsx";
 import type { NodeInfo, NodeMetrics, PingOverviewBucket, PingOverviewItem, TrafficTrendSample } from "@/types/komari";
@@ -201,6 +202,12 @@ export const NodeCard = memo(function NodeCard({
             )}
           </div>
         )}
+        {isOffline && (
+          <NodeOfflineOverlay
+            updatedAt={node.updatedAt}
+            metaUpdatedAt={node.updated_at}
+          />
+        )}
       </article>
     );
   }
@@ -290,6 +297,12 @@ export const NodeCard = memo(function NodeCard({
           renewalPrice={renewalPrice}
         />
       </div>
+      {isOffline && (
+        <NodeOfflineOverlay
+          updatedAt={node.updatedAt}
+          metaUpdatedAt={node.updated_at}
+        />
+      )}
     </article>
   );
 });

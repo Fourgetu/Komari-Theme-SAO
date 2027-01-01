@@ -31,6 +31,7 @@ import { formatHealthBucketTooltip } from "./pingBucketText";
 import { formatBytes, type ByteRateDisplay } from "@/utils/format";
 import type { NodeInfo, NodeMetrics, PingOverviewItem, PingOverviewBucket } from "@/types/komari";
 import { HomeInstanceLink } from "./HomeInstanceLink";
+import { NodeOfflineOverlay } from "./NodeOfflineOverlay";
 
 // 迷你卡固定为巡检布局，不跟随紧凑卡的可选指标开关；数据仍走共享模型。
 const HEALTH_BAR_COUNT = 24;
@@ -499,6 +500,12 @@ export const MiniNodeCard = memo(function MiniNodeCard({
             pingError={pingError}
           />
         </div>
+        {isOffline && (
+          <NodeOfflineOverlay
+            updatedAt={node.updatedAt}
+            metaUpdatedAt={node.updated_at}
+          />
+        )}
       </article>
     );
   }
@@ -528,6 +535,12 @@ export const MiniNodeCard = memo(function MiniNodeCard({
         pingLoading={pingLoading}
         pingError={pingError}
       />
+      {isOffline && (
+        <NodeOfflineOverlay
+          updatedAt={node.updatedAt}
+          metaUpdatedAt={node.updated_at}
+        />
+      )}
     </article>
   );
 });

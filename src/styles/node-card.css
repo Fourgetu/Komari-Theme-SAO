@@ -60,9 +60,16 @@
   background: color-mix(in srgb, var(--surface-sunken) 65%, var(--surface-a));
   border-color: var(--border-subtle);
   box-shadow: none;
+  transition: border-color 160ms ease;
+}
+
+/* 仅对离线卡片内部业务内容应用灰度与降不透明度，确保红色“离线时间”浮层保持醒目全彩 */
+.server-card.is-offline > :not(.node-offline-overlay),
+.compact-node-card.is-offline > :not(.node-offline-overlay),
+.mini-node-card.is-offline > :not(.node-offline-overlay) {
   filter: grayscale(1);
   opacity: 0.72;
-  transition: opacity 160ms ease, filter 160ms ease, border-color 160ms ease;
+  transition: opacity 160ms ease, filter 160ms ease;
 }
 
 :root[data-appearance="dark"] .server-card.is-offline,
@@ -75,8 +82,64 @@
 .server-card.is-offline:hover,
 .compact-node-card.is-offline:hover,
 .mini-node-card.is-offline:hover {
-  opacity: 0.88;
   border-color: var(--border-strong);
+}
+
+.server-card.is-offline:hover > :not(.node-offline-overlay),
+.compact-node-card.is-offline:hover > :not(.node-offline-overlay),
+.mini-node-card.is-offline:hover > :not(.node-offline-overlay) {
+  opacity: 0.88;
+}
+
+.node-offline-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  pointer-events: none;
+}
+
+.node-offline-badge {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  padding: 6px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(239, 68, 68, 0.28);
+  background: color-mix(in srgb, var(--surface-a) 86%, transparent);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 2px 12px -2px rgba(239, 68, 68, 0.18);
+  color: #ef4444;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:root[data-appearance="dark"] .node-offline-badge {
+  border-color: rgba(248, 113, 113, 0.34);
+  background: color-mix(in srgb, var(--surface-a) 88%, transparent);
+  box-shadow: 0 4px 16px -2px rgba(0, 0, 0, 0.45);
+  color: #f87171;
+}
+
+.compact-node-card .node-offline-badge {
+  padding: 5px 11px;
+  font-size: 13px;
+}
+
+.mini-node-card .node-offline-badge {
+  padding: 4px 10px;
+  font-size: 12px;
 }
 
 .server-card-content {
