@@ -209,7 +209,7 @@ function getMockNodes(): NodeInfo[] {
   let sessionNodes = 0;
   try {
     sessionNodes = Number(window.sessionStorage?.getItem("komari_dev_nodes")) || 0;
-  } catch {}
+  } catch { }
   const targetCount = Number(params.get("nodes")) || sessionNodes;
   if (!targetCount || targetCount <= BASE_NODES.length) {
     return BASE_NODES;
@@ -327,6 +327,69 @@ function getNodeStatusProfile(index: number, node: NodeInfo) {
   return [cpu, load, swapPct, diskPct, basePing, upRate, downRate, totalUp, totalDown, true] as const;
 }
 
+function buildMockTrafficLedger(index: number, now: number) {
+  const dayMs = 86_400_000;
+  const nowDate = new Date(now);
+  const monthStart = new Date(
+    nowDate.getFullYear(),
+    nowDate.getMonth(),
+    1,
+    0,
+    0,
+    0,
+    0,
+  ).toISOString();
+  const nextMonthStart = new Date(
+    nowDate.getFullYear(),
+    nowDate.getMonth() + 1,
+    1,
+    0,
+    0,
+    0,
+    0,
+  ).toISOString();
+
+  switch (index % 5) {
+    case 0:
+      // Komari 1.7.0 按月统计 + 手动流量校准
+      return {
+        traffic_cycle_mode: "monthly" as const,
+        traffic_cycle_start: monthStart,
+        traffic_cycle_end: nextMonthStart,
+        traffic_calibrated: true,
+      };
+    case 1:
+      // Komari 1.7.0 按月统计（未校准）
+      return {
+        traffic_cycle_mode: "monthly" as const,
+        traffic_cycle_start: new Date(now - 18 * dayMs).toISOString(),
+        traffic_cycle_end: new Date(now + 12 * dayMs).toISOString(),
+        traffic_calibrated: false,
+      };
+    case 2:
+      // Komari 1.7.0 固定天数周期（临近重置）+ 已校准
+      return {
+        traffic_cycle_mode: "fixed_days" as const,
+        traffic_cycle_start: new Date(now - 27 * dayMs).toISOString(),
+        traffic_cycle_end: new Date(now + 3 * dayMs).toISOString(),
+        traffic_calibrated: true,
+      };
+    case 3:
+      // Komari 1.7.0 手动统计周期 + 已校准（无自动重置时间）
+      return {
+        traffic_cycle_mode: "manual" as const,
+        traffic_cycle_start: new Date(now - 14 * dayMs).toISOString(),
+        traffic_calibrated: true,
+      };
+    default:
+      // 传统 Agent 上报模式（无额外周期/校准标签）
+      return {
+        traffic_cycle_mode: "agent" as const,
+        traffic_calibrated: false,
+      };
+  }
+}
+
 function latestStatus() {
   const now = Date.now();
   return Object.fromEntries(
@@ -335,6 +398,7 @@ function latestStatus() {
         getNodeStatusProfile(index, node);
       if (!online) return [node.uuid, { online: false }];
       const memoryPct = index % 9 === 2 ? 88 : 36 + (index % 6) * 7;
+      const trafficLedger = buildMockTrafficLedger(index, now);
       return [
         node.uuid,
         {
@@ -353,6 +417,7 @@ function latestStatus() {
           net_in: down,
           net_total_up: totalUp,
           net_total_down: totalDown,
+          ...trafficLedger,
           uptime: (index + 3) * 864_000,
           process: 96 + (index % 10) * 21,
           connections: 180 + (index % 10) * 44,
@@ -715,8 +780,12 @@ export function installDevMockApi() {
     pingLossColors: { ...DEFAULT_PING_LOSS_COLORS },
     desktopNodeViewMode: "compact",
     mobileNodeViewMode: "compact",
-    clusterOverviewMode: "nodes",
+    clusterOverviewMode: "worldmap-dotted",
     enableClusterFlip: true,
+    clusterFlipBackMode: "nodes",
+    worldMapStyle: "dotted",
+    enableWorldMapTint: false,
+    worldMapTintedModes: [],
     serverCardTemplate: "layered",
     showHomeOverview: true,
     overviewCardVisualMode: "visual",
@@ -756,7 +825,7 @@ export function installDevMockApi() {
         const raw = window.localStorage.getItem(MOCK_STORAGE_KEY);
         if (raw) return JSON.parse(raw) as Record<string, unknown>;
       }
-    } catch {}
+    } catch { }
     return null;
   };
 
@@ -765,7 +834,7 @@ export function installDevMockApi() {
       if (typeof window !== "undefined" && window.localStorage) {
         window.localStorage.setItem(MOCK_STORAGE_KEY, JSON.stringify(settings));
       }
-    } catch {}
+    } catch { }
   };
 
   const initialStored = readPersistedSettings();
@@ -876,9 +945,9 @@ export function installDevMockApi() {
               : {}),
           ...(new URLSearchParams(window.location.search).get("viewMode")
             ? {
-                desktopNodeViewMode: new URLSearchParams(window.location.search).get("viewMode"),
-                mobileNodeViewMode: new URLSearchParams(window.location.search).get("viewMode"),
-              }
+              desktopNodeViewMode: new URLSearchParams(window.location.search).get("viewMode"),
+              mobileNodeViewMode: new URLSearchParams(window.location.search).get("viewMode"),
+            }
             : {}),
           ...(new URLSearchParams(window.location.search).get("appearance")
             ? { defaultAppearance: new URLSearchParams(window.location.search).get("appearance") }

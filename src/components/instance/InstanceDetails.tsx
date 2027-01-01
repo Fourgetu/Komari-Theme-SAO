@@ -20,7 +20,7 @@ import {
 } from "@/utils/format";
 import { isPublicIp } from "@/utils/ipAddress";
 import { getNodeIpList } from "@/utils/providerInfo";
-import { resolveTrafficUsage } from "@/utils/traffic";
+import { resolveTrafficCycleDisplay, resolveTrafficUsage } from "@/utils/traffic";
 import { InstancePanel } from "./InstancePanel";
 
 // Intl.DateTimeFormat 构造开销大，复用一个实例，别每次 metrics 更新都重建
@@ -60,6 +60,8 @@ export function InstanceDetails({
   const isOnline = metrics.online;
   const uptime = formatUptimeDays(metrics.uptime);
   const hasCycle = metrics.cycleUp != null && metrics.cycleDown != null;
+  const hasServerLedger =
+    metrics.trafficCycleMode != null && metrics.trafficCycleMode !== "agent";
   const cycleUp = metrics.cycleUp ?? metrics.trafficUp;
   const cycleDown = metrics.cycleDown ?? metrics.trafficDown;
   // 按 traffic_limit_type (max/sum/up/down/min) 归并上下行，和卡片、后端保持一致——
@@ -70,6 +72,16 @@ export function InstanceDetails({
     cycleDown,
     meta.traffic_limit,
   );
+  const cycleDisplay = trafficUsage.unlimited
+    ? null
+    : resolveTrafficCycleDisplay(
+        {
+          mode: metrics.trafficCycleMode,
+          cycleStart: metrics.trafficCycleStart,
+          cycleEnd: metrics.trafficCycleEnd,
+        },
+        now,
+      );
   const lastUpdated =
     metrics.updatedAt > 0 ? TIME_FORMATTER.format(metrics.updatedAt) : "—";
   const trimmedName = meta.name?.trim();
@@ -129,29 +141,6 @@ export function InstanceDetails({
           <InfoRow label="虚拟化" value={meta.virtualization || "—"} />
           <InfoRow label="显卡" value={meta.gpu_name || "—"} />
           <InfoRow label="操作系统" value={meta.os || "—"} />
-          <InfoRow
-            label="IP"
-            value={
-              ips.length > 0 ? (
-                <IpValueList ips={ips} />
-              ) : (
-                <span title={isLoggedIn ? undefined : "未开启访客 IP 显示，登录后可查看"}>
-                  —
-                </span>
-              )
-            }
-          />
-          <InfoRow
-            label="网络服务商"
-            value={
-              <span
-                className="instance-info-provider"
-                title={providerInfo.tooltip}
-              >
-                {providerInfo.text}
-              </span>
-            }
-          />
         </div>
 
         <div className="instance-info-group">
@@ -178,6 +167,29 @@ export function InstanceDetails({
 
         <div className="instance-info-group">
           <div className="instance-info-group-title">网络</div>
+          <InfoRow
+            label="IP"
+            value={
+              ips.length > 0 ? (
+                <IpValueList ips={ips} />
+              ) : (
+                <span title={isLoggedIn ? undefined : "未开启访客 IP 显示，登录后可查看"}>
+                  —
+                </span>
+              )
+            }
+          />
+          <InfoRow
+            label="网络服务商"
+            value={
+              <span
+                className="instance-info-provider"
+                title={providerInfo.tooltip}
+              >
+                {providerInfo.text}
+              </span>
+            }
+          />
           <InfoRow
             label={isOnline ? "实时网络" : "缓存网络"}
             value={`↑ ${formatBytes(metrics.netUp)}/s · ↓ ${formatBytes(metrics.netDown)}/s`}
@@ -213,9 +225,13 @@ export function InstanceDetails({
             value={formatTodayPeakValue(todayStat, trafficQuery.isPending)}
           />
           <div className="instance-info-item is-stack">
-            <span className="instance-info-label">{hasCycle ? "周期流量" : "总流量"}</span>
             <div className="instance-info-traffic">
-              <span className="instance-info-value">{`↑ ${formatBytes(cycleUp)} · ↓ ${formatBytes(cycleDown)}`}</span>
+              <div className="instance-info-traffic-head">
+                <span className="instance-info-label">
+                  {hasCycle || hasServerLedger ? "周期流量" : "总流量"}
+                </span>
+                <span className="instance-info-value">{`↑ ${formatBytes(cycleUp)} · ↓ ${formatBytes(cycleDown)}`}</span>
+              </div>
               <div
                 className={`instance-progress-track${trafficUsage.unlimited ? " is-unlimited" : ""}`}
                 aria-hidden
@@ -227,11 +243,21 @@ export function InstanceDetails({
                   />
                 )}
               </div>
-              <span className="instance-info-note">
-                {trafficUsage.unlimited
-                  ? `${formatBytes(trafficUsage.used)} / ∞`
-                  : `${formatBytes(trafficUsage.used)} / ${formatBytes(trafficUsage.limit)}`}
-              </span>
+              <div
+                className="instance-info-traffic-foot"
+                title={cycleDisplay?.summary ?? undefined}
+              >
+                <span className="instance-info-note">
+                  {trafficUsage.unlimited
+                    ? `${formatBytes(trafficUsage.used)} / ∞`
+                    : `${formatBytes(trafficUsage.used)} / ${formatBytes(trafficUsage.limit)}`}
+                </span>
+                {cycleDisplay?.inlineLabel && (
+                  <span className="instance-info-note instance-info-cycle-note">
+                    {cycleDisplay.inlineLabel}
+                  </span>
+                )}
+              </div>
               {hasCycle && (
                 <span className="instance-info-note">
                   开机累计：↑ {formatBytes(metrics.trafficUp)} · ↓ {formatBytes(metrics.trafficDown)}

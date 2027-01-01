@@ -84,6 +84,9 @@ export interface NodeRealtime {
   updated_at?: string | number;
 }
 
+/** Komari 1.7.0 服务端流量账本模式：agent（探针上报）| monthly（按月）| fixed_days（固定天数）| manual（手动周期） */
+export type TrafficCycleMode = "agent" | "monthly" | "fixed_days" | "manual";
+
 /** 展示用模型:扁平化的节点信息 + 实时指标 + 在线标志。 */
 export interface NodeMetrics {
   online: boolean | null;
@@ -102,6 +105,10 @@ export interface NodeMetrics {
   trafficDown: number;
   cycleUp?: number | null;
   cycleDown?: number | null;
+  trafficCycleMode?: TrafficCycleMode | null;
+  trafficCycleStart?: number | null;
+  trafficCycleEnd?: number | null;
+  trafficCalibrated?: boolean;
   uptime: number;
   load1: number;
   load5: number;
@@ -251,10 +258,18 @@ export interface ThemeSettings {
   showGroupTabs?: boolean;
   showRegionBar?: boolean;
   showCardGroup?: boolean;
-  /** 首页右侧集群状态卡片的展示模式：经典上下双层（classic）、机架方格矩阵（nodes）。 */
-  clusterOverviewMode?: "classic" | "nodes";
-  /** 是否允许点击集群状态卡片在趋势大盘与方格矩阵之间 3D 双面翻转（默认开启） */
+  /** 首页右侧集群状态卡片的展示模式：趋势大盘（classic）、方格矩阵（nodes）、点状地图（worldmap-dotted）、轮廓地图（worldmap-outline）；兼容旧值 worldmap。 */
+  clusterOverviewMode?: "classic" | "nodes" | "worldmap" | "worldmap-dotted" | "worldmap-outline";
+  /** 是否允许点击集群状态卡片在两种形态之间 3D 双面翻转（默认开启） */
   enableClusterFlip?: boolean;
+  /** 3D 双面翻转时的背面展示模式（可任意选择与正面不同的形态） */
+  clusterFlipBackMode?: "classic" | "nodes" | "worldmap" | "worldmap-dotted" | "worldmap-outline";
+  /** 全球地图底图风格（兼容旧配置，现已拆分为独立卡片 worldmap-dotted / worldmap-outline） */
+  worldMapStyle?: "dotted" | "outline";
+  /** 全球地图是否开启主题底图染色（兼容旧字段，优先使用 worldMapTintedModes 按卡片独立控制） */
+  enableWorldMapTint?: boolean;
+  /** 开启主题底图染色的地图卡片列表（"dotted" | "outline" 彼此独立，默认空数组即全中性灰底图） */
+  worldMapTintedModes?: ("dotted" | "outline")[];
   /** 机架方格矩阵配色风格。 */
   matrixColorTheme?: MatrixColorTheme;
   /** 模拟数据填充空闲机位插槽。 */
